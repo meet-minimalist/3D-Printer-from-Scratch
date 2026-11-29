@@ -17,7 +17,7 @@ t8_body    = [10.2, 10];          // T8 nut body below the flange [d, length]
 t8_boss_h  = 1.5;                 // small boss on the other side of the flange
 t8_holes   = [16, 3.5];           // 4 flange holes [circle d, hole d]
 nema_w     = 42.3;                // NEMA17 body
-nema_l     = 47;                  // 42BYGHW811 body length
+nema_l     = 47;                  // planning value (sets the Z-bottom height, see mk2_z_raise). Real motors: see motor_l() in assembly_mk2.scad
 nema_hole  = 31;                  // NEMA17 bolt spacing
 nema_boss  = 22;                  // NEMA17 centre boss
 m3_d       = 3.4;
@@ -82,9 +82,10 @@ e_motor_z  = 6 + nema_w/2;        // motor axis above the top bar (5 mm base + 1
 // The MK2-2020 GrabCAD parts keep their shape; these values move them onto this frame.
 mk2_motor_l   = 30;                       // Z motor body length in the MK2 model
 mk2_z_raise   = nema_l - mk2_motor_l;     // 17: Z-bottom parts sit higher on the uprights for 47 mm motors
-mk2_bed_raise = 36;                       // bed spacers: X-end must clear the Z couplers at Z = 0
+mk2_bed_raise = 48;                       // bed spacers: X-end clears the Z couplers, and the Z endstop (holder 26 on top of the
+                                          // Z-bottom) is reached at Z = 0 (was 36: the X switch came below the lowest roller position)
 mk2_carriage_t = 3;                       // Y carriage plate: 3 mm aluminium (the MK2 model plate is 5 mm)
-bed_spacer_h  = mk2_bed_raise - 12 + (5 - mk2_carriage_t);   // 26: printed spacer; the spring takes 12 mm
+bed_spacer_h  = mk2_bed_raise - 12 + (5 - mk2_carriage_t);   // 38: printed spacer (was 26); the spring takes 12 mm
 mk2_y_rod_x   = 85;                       // MK2 Y rod clamps
 mk2_x_rod_l   = 471;                      // X rods for this frame (cut from 500)
 

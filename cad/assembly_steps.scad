@@ -122,6 +122,13 @@ module G(id, e = 0, ov = undef) {
     if (id == "efan")  for (c = mk2_centres(["30MM_FAN"])) ex(O([-60, 0, 0]), c, e) mk2_part(["30MM_FAN"]);
     if (id == "enoz")  for (c = mk2_centres(["FAN-NOZZLE"])) ex(O([0, 0, -60]), c, e) mk2_part(["FAN-NOZZLE"]);
     if (id == "eblow") for (c = mk2_centres(["turbine"])) ex(O([0, -170, 0]), c, e) mk2_part(["turbine", "=top_1", "bottom_"]);
+    // Endstops (the X switch is fitted on the X-end motor in step 12)
+    if (id == "yend")  { if (e > 0) { pt(y_endstop_centre() + [-70, -110, -25]); pt(y_endstop_centre() + [70, 25, 45]); }
+                         ex(O([0, 0, 70]), y_endstop_centre(), e) y_endstop(); }
+    if (id == "zend")  ex(O([0, -60, 0]), z_endstop_centre(), e) z_endstop();
+    if (id == "zbotL") for (c = mk2_centres(["Z-AXIS-BOTTOM-LEFT"])) ex(O([0, 0, 0]), c, e) mk2_part(["BOTTOM-LEFT"]);
+    if (id == "zmotL") for (c = mk2_centres(["W_THREADED_SHAFT_1"])) ex(O([0, 0, 0]), c + [0, 0, -23], e) mk2_part(["W_THREADED_SHAFT_1"]);
+    if (id == "upLlow") ex(O([0, 0, 0]), [-side_x, up_y, 110], e) translate([-side_x, up_y, ext]) extrusion(160);
     // Electronics
     if (id == "psu")   ex(O([90, 0, 0]), [side_x + ext/2 + 2, -side_l/2 + 112, 57], e) translate([side_x + ext/2 + 2, -side_l/2 + 5, 0]) psu();
     if (id == "mos")   ex(O([70, 0, 0]), mos_pos() + [12, 30, 25], e) translate(mos_pos()) mos_module();
@@ -148,8 +155,10 @@ STEPS = [
     [["zrod", "zscr", "ztop"], false],                                                  // 15 Z rods + screws
     [["ebody", "emot", "egear", "eidl", "ebear"], true, ["xcar", "xcb", "xrod"]],        // 16 extruder drive
     [["ehot", "ecov", "efan", "enoz", "eblow"], true, ["xcar", "xcb", "xrod", "ebody", "emot", "egear", "eidl", "ebear"]], // 17 hotend + fans
-    [["psu", "mos", "ctrl", "rpi"], false],                                             // 18 electronics
-    [[], false],                                                                        // 19 complete printer
+    [["yend"], true, ["crossR", "ymm", "ymot", "ypul"]],                                 // 18 endstops (Y), close-up
+    [["zend"], true, ["upLlow", "zbotL", "zmotL", "xem", "xsw"]],                        // 19 Z endstop, close-up
+    [["psu", "mos", "ctrl", "rpi"], false],                                             // 20 electronics
+    [[], false],                                                                        // 21 complete printer
 ];
 // Step in which each group is fitted to the printer (X axis groups count as fitted in step 14).
 function fitted(id) = len([for (x = X_GROUPS) if (x == id) x]) > 0 ? 14

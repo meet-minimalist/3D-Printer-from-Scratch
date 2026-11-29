@@ -8,6 +8,7 @@ use <assembly.scad>                   // frame()
 use <parts/frame_parts.scad>
 use <parts/bed_spacer.scad>
 use <parts/y_motor_mount_mk2.scad>
+use <parts/y_endstop_holder.scad>
 
 mk2_dir = "../third_party/grabcad_files/prusa-i3-mk2-2020_stl/placed/";
 printed = "#f07818";
@@ -88,7 +89,7 @@ module mk2_parts() for (it = mk2_items) if (!left_out(it[1])) {
         translate(t) color(printed_part(it[1]) ? printed : it[1] == "i3_mk2_1___Y_AXIS_ASM_1___I3_CARRIAGE_1" ? "lightgray" : "#888")
             import(str(mk2_dir, it[1], ".stl"));
     else
-        translate(it[4] + t) shaft_dir(it[5]) nema17();           // our 47 mm motor in place of the MK2 motor
+        translate(it[4] + t) shaft_dir(it[5]) nema17(motor_l(it[1]));   // the owner's motor in place of the MK2 motor
 }
 
 // ---------- Single parts, for the step-by-step build guide (assembly_steps.scad) ----------
@@ -100,8 +101,10 @@ module mk2_part(keys, col) for (it = mk2_items) if (!left_out(it[1]) && mk2_hit(
     if (it[0] == "mesh")
         translate(t) color(gc(col != undef ? col : mk2_colour(it[1]))) import(str(mk2_dir, it[1], ".stl"));
     else
-        translate(it[4] + t) shaft_dir(it[5]) nema17();
+        translate(it[4] + t) shaft_dir(it[5]) nema17(motor_l(it[1]));
 }
+// Owner's motors: Z and extruder 17HS4417 (39 mm body), X and Y SM42STH48-1004A (48 mm body).
+function motor_l(n) = has(n, "Z_AXIS") || has(n, "Assembly_1_1___MOTOR") ? 39 : 48;
 function mk2_colour(n) = printed_part(n) ? printed : has(n, "PULLEY") || has(n, "IDLER_GT2") || has(n, "GEAR") ? "gold"
     : has(n, "LM8UU") || has(n, "625_BEARING") ? "steelblue" : has(n, "Z_NUT") ? "#c9a74a" : has(n, "CARRIAGE") ? "lightgray"
     : has(n, "FAN") || has(n, "turbine") || has(n, "top_1") || has(n, "bottom_") ? "#333" : "#888";
@@ -197,11 +200,37 @@ module y_motor_mount(col) translate(m_y_motor + mk2_shift("yr", "C")) color(gc(c
 module x_end_motor(col) translate(mk2_shift("xe", "L")) color(gc(col != undef ? col : printed)) import("mk2/x_end_motor_4screw.stl");
 function x_end_motor_centre() = [-214, 278, 12] + mk2_shift("xe", "L");
 
+// ---------- Endstops ----------
+// Endstop board on the printed holder (print file 26). Holder frame: plate in XY (Z 0..4), M4 hole at [14, 7],
+// board holes at [4.5, 22] and [23.5, 22]. The board is on the +Z face, switch facing +Z, roller past the +Y edge.
+module endstop_unit(col) {
+    color(gc(col != undef ? col : printed)) endstop_holder();
+    translate([6.8, 17.1, 5.4]) rotate([90, 0, 180]) color(gc("#c00")) import("vendor/end-stop.stl");
+}
+// Y endstop: holder 26b (parts/y_endstop_holder.scad) flat on the top face of the rear bar (M4 + T-nut in the top slot),
+// switch up, roller to the front. The roller lever moves in the plane of the board, so the board must lie flat: the rear
+// edge of the Y carriage plate pushes the roller to the rear. The holder has a 7.2 mm block under it, so the roller is at
+// the plate height (roller Z approx. 34.6-39.6, plate bottom 35.6). Between the left rod clamp and the Y motor mount.
+y_es_x  = -45;                            // X of the M4 screw (roller at approx. X = -48)
+module y_endstop(col) multmatrix([[-1, 0, 0, y_es_x + 14], [0, -1, 0, cross_y + 7], [0, 0, 1, ext], [0, 0, 0, 1]]) {
+    color(gc(col != undef ? col : printed)) y_endstop_holder();
+    translate([6.8, 20.1, 7.2 + 4 + 1.4]) rotate([90, 0, 180]) color(gc("#c00")) import("vendor/end-stop.stl");
+}
+// Z endstop: holder 26 on the front face of the left upright (M4 + T-nut in the front slot), its bottom edge on top of
+// the left Z-bottom part, roller up. The X switch under the left X-end presses the roller when the nozzle reaches the bed.
+// This works because the bed spacers are 38 mm (mk2_bed_raise = 48): with 26 mm spacers the X switch came 14.5 mm lower.
+function z_bottom_top() = [for (it = mk2_items) if (mk2_match(it[1], "Z-AXIS-BOTTOM-LEFT")) it[5][2] + mk2_shift(it[2], it[3])[2]][0];
+module z_endstop(col) multmatrix([[1, 0, 0, -side_x - 14], [0, 0, -1, gantry_y - ext/2], [0, 1, 0, z_bottom_top()], [0, 0, 0, 1]]) endstop_unit(col);
+function z_endstop_centre() = [-side_x, gantry_y - ext/2 - 8, z_bottom_top() + 20];
+function y_endstop_centre() = [y_es_x, cross_y - 14, ext + 15];
+
 frame();
 frame_hardware();
 mk2_parts();
 y_motor_mount();
 x_end_motor();
+y_endstop();
+z_endstop();
 axes();
 bed();
 electronics();
@@ -212,3 +241,4 @@ echo(str("X-end lowest point at Z0 = ", xe_low, " mm; coupler top = ", z_face + 
 // Z max: the Z nut on top of the X-end (MK2 Z 47.3) reaches the Z-top part (bottom at the top bar bottom).
 z_max = m_top_bot + dz_top - (47.3 - m_nozzle[1]) - bed_surf;
 echo(str("Z travel = ", z_max, " mm"));
+echo(str("Z endstop: roller top = ", z_bottom_top() + 32.5, " mm; X switch bottom at Z0 = ", 95 + (mk2_bed_raise - 36), " mm"));

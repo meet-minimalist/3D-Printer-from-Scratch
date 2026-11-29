@@ -245,3 +245,7 @@ print_files/**/*.gcode
 # OpenSCAD / Office temporary files
 *.echo
 ~$*
+# Own designs in the reprint folder (the MK2-derived 01b, 02b, 03b, 10b stay local)
+!print_files/4_x_end_t8_nut_fix/16b_bed_spacer_38mm_x4.stl
+!print_files/4_x_end_t8_nut_fix/26b_y_endstop_holder_x1.stl
+!print_files/4_x_end_t8_nut_fix/28_t8_nut_adapter_x2.stl
